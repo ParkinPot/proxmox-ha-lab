@@ -1,0 +1,89 @@
+---
+- name: Install firewall and fail2ban
+  ansible.builtin.apt:
+    name: [ufw, fail2ban, python3-systemd]
+    state: present
+
+- name: Harden sshd (00- prefix wins over cloud-init drop-ins)
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    mode: "0644"
+  notify: Restart ssh
+
+# ufw loads its own sysctl file, which would switch martian logging back off.
+- name: Stop ufw from overriding martian logging
+  ansible.builtin.lineinfile:
+    path: /etc/ufw/sysctl.conf
+    regexp: "^#?net/ipv4/conf/{{ item }}/log_martians="
+    line: "net/ipv4/conf/{{ item }}/log_martians=1"
+  loop: [all, default]
+  notify: Reload ufw
+
+# apport (crash reporter) sets fs.suid_dumpable=2 on every boot, undoing the sysctl below.
+- name: Disable apport
+  ansible.builtin.systemd_service:
+    name: apport
+    state: stopped
+    enabled: false
+    masked: true
+
+- name: Apply kernel network and information-leak settings
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-hardening.conf
+    reload: true
+  loop: "{{ hardening_sysctl | dict2items }}"
+
+- name: Allow SSH from the lab network only
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    src: "{{ lab_network }}"
+
+- name: Allow the ports this role of host serves
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: tcp
+    src: "{{ item.src }}"
+  loop: "{{ firewall_rules }}"
+
+- name: Allow VRRP adverts from the peer load balancer
+  ansible.builtin.blockinfile:
+    path: /etc/ufw/before.rules
+    insertbefore: "^COMMIT"
+    marker: "# {mark} VRRP peers"
+    block: |
+      {% for h in groups['lb'] if h != inventory_hostname %}
+      -A ufw-before-input -p vrrp -s {{ hostvars[h]['ansible_host'] }} -j ACCEPT
+      {% endfor %}
+  when: "'lb' in group_names"
+  notify: Reload ufw
+
+- name: Enable the firewall with default deny
+  community.general.ufw:
+    state: enabled
+    default: deny
+    direction: incoming
+
+- name: Configure the fail2ban sshd jail
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sshd.local
+    mode: "0644"
+    content: |
+      [sshd]
+      enabled = true
+      backend = systemd
+      maxretry = 4
+      bantime = 10m
+      ignoreip = 127.0.0.1/8 {{ control_ip }}
+  notify: Restart fail2ban
+
+- name: Run fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true

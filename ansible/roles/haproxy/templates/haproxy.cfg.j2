@@ -1,0 +1,44 @@
+# Managed by Ansible
+global
+    log /dev/log local0
+    user haproxy
+    group haproxy
+    daemon
+    stats socket /run/haproxy/admin.sock mode 660 level admin
+    ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets
+
+defaults
+    log global
+    mode http
+    option httplog
+    option dontlognull
+    option redispatch
+    retries 3
+    timeout connect 1s
+    timeout client 10s
+    timeout server 10s
+
+frontend http_in
+    bind *:80
+    http-request redirect scheme https code 301
+
+frontend https_in
+    bind *:443 ssl crt /etc/haproxy/certs/lab.pem
+    http-response set-header X-Served-By {{ inventory_hostname }}
+    default_backend app
+
+backend app
+    balance roundrobin
+    option httpchk GET /health
+    http-check expect status 200
+    default-server check inter {{ haproxy_check_inter }} fall {{ haproxy_check_fall }} rise {{ haproxy_check_rise }}
+{% for h in groups['app'] %}
+    server {{ h }} {{ hostvars[h]['ansible_host'] }}:{{ app_port }}
+{% endfor %}
+
+# Management address only; ufw limits it to the control machine.
+listen stats
+    bind {{ ansible_host }}:{{ haproxy_stats_port }}
+    stats enable
+    stats uri /stats
+    stats refresh 5s

@@ -1,0 +1,20 @@
+PASS  HTTPS via VIP returns 200 and the certificate verifies
+PASS  both application nodes answer within 10 requests
+PASS  HTTP redirects to HTTPS
+PASS  exactly one load balancer holds the VIP
+PASS  app-1: app port is filtered for non-load-balancer clients
+PASS  app-2: app port is filtered for non-load-balancer clients
+PASS  unused port on the VIP is filtered
+PASS  lb-1: ufw is active
+PASS  lb-1: SSH password login refused
+PASS  lb-1: SSH root login refused
+PASS  lb-2: ufw is active
+PASS  lb-2: SSH password login refused
+PASS  lb-2: SSH root login refused
+PASS  app-1: ufw is active
+PASS  app-1: SSH password login refused
+PASS  app-1: SSH root login refused
+PASS  app-2: ufw is active
+PASS  app-2: SSH password login refused
+PASS  app-2: SSH root login refused
+0 check(s) failed

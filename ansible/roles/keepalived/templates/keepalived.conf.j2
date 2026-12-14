@@ -1,0 +1,43 @@
+# Managed by Ansible
+{% set is_master = inventory_hostname == groups['lb'][0] %}
+global_defs {
+    router_id {{ inventory_hostname }}
+    script_user root
+    enable_script_security
+}
+
+# Without a "weight", a failing script puts the instance into FAULT, so it
+# gives up the VIP at once instead of only lowering its priority.
+vrrp_script chk_haproxy {
+    # pgrep, not "systemctl is-active": the latter goes through D-Bus and exceeded
+    # the 1 s default timeout on a loaded host, faulting a healthy balancer.
+    # (Not pidof: it is a symlink to killall5, which Keepalived resolves and runs.)
+    script "/usr/bin/pgrep -x haproxy"
+    interval {{ keepalived_check_interval }}
+    timeout 3
+    fall {{ keepalived_check_fall }}
+    rise 2
+}
+
+vrrp_instance VI_1 {
+    state {{ 'MASTER' if is_master else 'BACKUP' }}
+    interface {{ keepalived_interface }}
+    virtual_router_id {{ keepalived_router_id }}
+    priority {{ 150 if is_master else 100 }}
+    advert_int {{ keepalived_advert_int }}
+
+    unicast_src_ip {{ ansible_host }}
+    unicast_peer {
+{% for h in groups['lb'] if h != inventory_hostname %}
+        {{ hostvars[h]['ansible_host'] }}
+{% endfor %}
+    }
+
+    virtual_ipaddress {
+        {{ vip }}/24
+    }
+
+    track_script {
+        chk_haproxy
+    }
+}

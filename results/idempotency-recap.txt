@@ -1,0 +1,5 @@
+PLAY RECAP *********************************************************************
+app-1                      : ok=27   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+app-2                      : ok=27   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+lb-1                       : ok=29   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+lb-2                       : ok=29   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   

@@ -1,0 +1,14 @@
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+.env
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+certs/
+ansible/inventory.ini
+__pycache__/

@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars to override defaults. Never put the API token here;
+# export TF_VAR_proxmox_api_token instead (see .env.example).
+node_name = "pve"
+vip       = "192.168.56.50"

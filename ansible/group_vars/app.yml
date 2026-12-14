@@ -1,0 +1,11 @@
+---
+# traefik/whoami v1.11.0, pinned by digest
+app_image: "traefik/whoami@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab"
+
+# Only the load balancers may reach the application.
+firewall_rules: >-
+  {%- set rules = [] -%}
+  {%- for h in groups['lb'] -%}
+  {%- set _ = rules.append({'port': app_port | string, 'src': hostvars[h]['ansible_host']}) -%}
+  {%- endfor -%}
+  {{ rules }}

@@ -1,0 +1,35 @@
+---
+- name: Install HAProxy
+  ansible.builtin.apt:
+    name: haproxy
+    state: present
+
+- name: Create the certificate directory
+  ansible.builtin.file:
+    path: /etc/haproxy/certs
+    state: directory
+    mode: "0750"
+    group: haproxy
+
+- name: Install the server certificate and key
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../certs/lab.pem"
+    dest: /etc/haproxy/certs/lab.pem
+    mode: "0640"
+    group: haproxy
+  no_log: true
+  notify: Reload haproxy
+
+- name: Configure HAProxy
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    mode: "0644"
+    validate: haproxy -c -f %s
+  notify: Reload haproxy
+
+- name: Run HAProxy
+  ansible.builtin.service:
+    name: haproxy
+    state: started
+    enabled: true

@@ -1,0 +1,21 @@
+---
+# Host networking on purpose: ports published by Docker's bridge bypass ufw.
+- name: Run the hostname service
+  community.docker.docker_container:
+    name: whoami
+    image: "{{ app_image }}"
+    network_mode: host
+    command: ["--port", "{{ app_port | string }}"]
+    restart_policy: unless-stopped
+    read_only: true
+    capabilities: []
+    cap_drop: [all]
+    user: "65534:65534"
+
+- name: Wait until the service answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_port }}/health"
+  register: health
+  retries: 15
+  delay: 2
+  until: health.status == 200

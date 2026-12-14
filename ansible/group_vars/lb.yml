@@ -1,0 +1,15 @@
+---
+keepalived_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+keepalived_router_id: 51
+keepalived_advert_int: 1
+keepalived_check_interval: 1
+keepalived_check_fall: 2
+haproxy_check_inter: 1s
+haproxy_check_fall: 2
+haproxy_check_rise: 2
+haproxy_stats_port: 8404
+
+firewall_rules:
+  - { port: "80", src: "{{ lab_network }}" }
+  - { port: "443", src: "{{ lab_network }}" }
+  - { port: "{{ haproxy_stats_port }}", src: "{{ control_ip }}" }

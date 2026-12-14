@@ -1,0 +1,9 @@
+---
+admin_user: ops
+timezone: Asia/Bangkok
+lab_network: 192.168.56.0/24
+# The control machine; never banned by fail2ban so test probes cannot lock it out.
+control_ip: 192.168.56.11
+app_port: 8080
+# Extra ufw allow rules, set per group.
+firewall_rules: []
