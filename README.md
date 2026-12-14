@@ -129,7 +129,7 @@ Without a Proxmox host you can still read the code, run the unit tests and inspe
 | Secret scan | `gitleaks` | no leaks found |
 | Idempotency after a reboot of all guests | second `ansible-playbook site.yml` | `changed=0`, 0 failed on all four |
 
-The GitHub Actions workflow runs the static checks and unit tests only. It has not run yet, because the repository is not published.
+The GitHub Actions workflow runs the static checks, unit tests and secret scan on every push. It cannot run the smoke or failover tests, which need the Proxmox lab.
 
 ## Measured results
 
